@@ -25,11 +25,11 @@ class Geometric extends Discrete
 
     /**
      * Distribution parameter bounds limits
-     * k ∈ [1,∞)
+     * k ∈ [0,∞)
      * @var array{"k": string}
      */
     public const SUPPORT_LIMITS = [
-        'k' => '[1,∞)',
+        'k' => '[0,∞)',
     ];
 
     /** @var float success probability  0 < p ≤ 1 */
@@ -55,7 +55,7 @@ class Geometric extends Discrete
      *
      * pmf = (1 - p)ᵏp
      *
-     * @param  int   $k number of trials     k ≥ 1
+     * @param  int   $k number of failures   k ≥ 0
      *
      * @return float
      */

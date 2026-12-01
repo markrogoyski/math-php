@@ -40,6 +40,8 @@ class GeometricTest extends \PHPUnit\Framework\TestCase
             [ 5, 0.09, 0.056162893059 ],
             [ 1, 1, 0 ],
             [ 2, 1, 0 ],
+            [ 0, 0.4, 0.4 ],
+            [ 0, 1, 1 ],
         ];
     }
 
@@ -77,6 +79,8 @@ class GeometricTest extends \PHPUnit\Framework\TestCase
             [ 5, 0.09, 0.432130747959 ],
             [ 1, 1, 1 ],
             [ 2, 1, 1 ],
+            [ 0, 0.4, 0.4 ],
+            [ 0, 1, 1 ],
         ];
     }
 
@@ -209,6 +213,41 @@ class GeometricTest extends \PHPUnit\Framework\TestCase
             [0.8, 0.3125],
             [0.9, 0.12345679012346],
             [1, 0],
+        ];
+    }
+
+    /**
+     * @test         Axiom: the pmf over the support {0, 1, 2, ...} sums to one, and the cdf is the running sum of the pmf
+     * @dataProvider dataProviderForSuccessProbability
+     * @param        float $p
+     */
+    public function testPmfSumsToOneAndCdfIsTheRunningSumOfThePmf(float $p)
+    {
+        // Given
+        $geometric = new Geometric($p);
+
+        // When
+        $sum = 0;
+        for ($k = 0; $k <= 400; $k++) {
+            $sum += $geometric->pmf($k);
+
+            // Then
+            $this->assertEqualsWithDelta($sum, $geometric->cdf($k), 0.000000001);
+        }
+
+        // And
+        $this->assertEqualsWithDelta(1, $sum, 0.000000001);
+    }
+
+    /**
+     * @return array
+     */
+    public function dataProviderForSuccessProbability(): array
+    {
+        return [
+            [ 0.2 ],
+            [ 0.5 ],
+            [ 0.9 ],
         ];
     }
 }
