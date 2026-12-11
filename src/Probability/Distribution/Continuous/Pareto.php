@@ -153,7 +153,7 @@ class Pareto extends Continuous
     /**
      * Median of the distribution
      *
-     * median = a ᵇ√2
+     * median = b ᵃ√2
      *
      * @return float
      */
@@ -162,19 +162,19 @@ class Pareto extends Continuous
         $a = $this->a;
         $b = $this->b;
 
-        return $a * (2 ** (1 / $b));
+        return $b * (2 ** (1 / $a));
     }
 
     /**
      * Mode of the distribution
      *
-     * mode = a
+     * mode = b
      *
      * @return float
      */
     public function mode(): float
     {
-        return $this->a;
+        return $this->b;
     }
 
     /**

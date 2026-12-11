@@ -310,9 +310,9 @@ class ParetoTest extends \PHPUnit\Framework\TestCase
     {
         return [
             [1, 1, 2],
-            [1, 2, 1.414213562373095],
-            [2, 1, 4],
-            [4, 5, 4.59479341998814],
+            [1, 2, 4],
+            [2, 1, 1.414213562373095],
+            [4, 5, 5.946035575013605],
         ];
     }
 
@@ -343,8 +343,63 @@ class ParetoTest extends \PHPUnit\Framework\TestCase
         return [
             [1, 1, 1],
             [2, 2, 2],
-            [2, 1, 2],
-            [4, 5, 4],
+            [2, 1, 1],
+            [4, 5, 5],
+        ];
+    }
+
+    /**
+     * @test median is consistent with the inverse CDF and the CDF
+     * The median must be the 0.5 quantile: median == inverse(0.5) and cdf(median) == 0.5
+     * @dataProvider dataProviderForParameters
+     * @param        float $a shape
+     * @param        float $b scale
+     */
+    public function testMedianConsistentWithInverseAndCdf(float $a, float $b)
+    {
+        // Given
+        $pareto = new Pareto($a, $b);
+
+        // When
+        $median = $pareto->median();
+
+        // Then
+        $this->assertEqualsWithDelta($pareto->inverse(0.5), $median, 0.0000001);
+        $this->assertEqualsWithDelta(0.5, $pareto->cdf($median), 0.0000001);
+    }
+
+    /**
+     * @test mode is the lower bound of the support (b) where the pdf is maximized
+     * The Pareto pdf is strictly decreasing on x ≥ b, so its maximum is at x = b
+     * @dataProvider dataProviderForParameters
+     * @param        float $a shape
+     * @param        float $b scale
+     */
+    public function testModeIsSupportLowerBoundWithMaxPdf(float $a, float $b)
+    {
+        // Given
+        $pareto = new Pareto($a, $b);
+
+        // When
+        $mode = $pareto->mode();
+
+        // Then
+        $this->assertEqualsWithDelta($b, $mode, 0.0000001);
+        $this->assertGreaterThanOrEqual($pareto->pdf($mode + 0.1), $pareto->pdf($mode));
+        $this->assertGreaterThanOrEqual($pareto->pdf($mode + 1.0), $pareto->pdf($mode));
+    }
+
+    /**
+     * @return array [a, b]
+     */
+    public function dataProviderForParameters(): array
+    {
+        return [
+            [1, 2],
+            [2, 1],
+            [3, 2],
+            [4, 5],
+            [5, 3],
         ];
     }
 
