@@ -154,6 +154,42 @@ class ChiSquaredTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * @test         one-degree-of-freedom upper-tail probabilities stay non-negative and accurate
+     * @dataProvider dataProviderForOneDegreeOfFreedomUpperTail
+     * @param        float $x
+     * @param        float $expectedProbability
+     */
+    public function testOneDegreeOfFreedomUpperTail(float $x, float $expectedProbability)
+    {
+        // Given
+        $chiSquared = new ChiSquared(1);
+
+        // When
+        $probability = $chiSquared->above($x);
+
+        // Then
+        $this->assertGreaterThanOrEqual(0.0, $probability);
+        $this->assertEqualsWithDelta($expectedProbability, $probability, 1e-14);
+    }
+
+    /**
+     * Reference values cross-checked with R pchisq(x, 1, lower.tail = FALSE) and the
+     * equivalent standard-library calculation erfc(sqrt(x / 2)).
+     * https://stat.ethz.ch/R-manual/R-devel/library/stats/html/Chisquare.html
+     *
+     * @return array [x, upper-tail probability]
+     */
+    public function dataProviderForOneDegreeOfFreedomUpperTail(): array
+    {
+        return [
+            [28, 1.2131545083660736e-7],
+            [30, 4.3204630578274929e-8],
+            [31, 2.5802843041604249e-8],
+            [32, 1.5417257900280020e-8],
+        ];
+    }
+
+    /**
      * @test     mean is k
      */
     public function testMean()
