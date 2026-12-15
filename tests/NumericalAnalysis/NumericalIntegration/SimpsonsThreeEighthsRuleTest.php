@@ -152,6 +152,89 @@ class SimpsonsThreeEighthsRuleTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * @test   approximate with multiple panels (points): two 3/8 panels (7 points)
+     * @throws \Exception
+     *
+     * Simpson's 3/8 rule is exact for polynomials up to degree three.
+     * f(x)                            = x³
+     * Antiderivative F(x)             = (1/4)x⁴
+     * Indefinite integral over [0, 6] = F(6) - F(0) = 1296/4 = 324
+     *
+     * With 7 equally spaced points the composite rule spans two 3/8 panels,
+     * [x₀ x₁ x₂ x₃] and [x₃ x₄ x₅ x₆]. Previously the panels were advanced by
+     * two points instead of three, so they overlapped and the tail points were
+     * dropped, giving a wrong result.
+     */
+    public function testApproximateWithPointsMultiplePanels()
+    {
+        // Given f(x) = x³ sampled at x = 0, 1, 2, 3, 4, 5, 6
+        $points   = [[0, 0], [1, 1], [2, 8], [3, 27], [4, 64], [5, 125], [6, 216]];
+        $tol      = 0.00001;
+        $expected = 324;
+
+        // When
+        $x = SimpsonsThreeEighthsRule::approximate($points);
+
+        // Then
+        $this->assertEqualsWithDelta($expected, $x, $tol);
+    }
+
+    /**
+     * @test   approximate using callback over multiple panels (two 3/8 panels)
+     * @throws \Exception
+     *
+     * f(x)                            = x² + 2x + 1
+     * Antiderivative F(x)             = (1/3)x³ + x² + x
+     * Indefinite integral over [0, 6] = F(6) - F(0) = 72 + 36 + 6 = 114
+     */
+    public function testApproximateUsingCallbackMultiplePanels()
+    {
+        // Given x² + 2x + 1
+        $func = function ($x) {
+            return $x ** 2 + 2 * $x + 1;
+        };
+        $start    = 0;
+        $end      = 6;
+        $n        = 7;
+        $tol      = 0.00001;
+        $expected = 114;
+
+        // When
+        $x = SimpsonsThreeEighthsRule::approximate($func, $start, $end, $n);
+
+        // Then
+        $this->assertEqualsWithDelta($expected, $x, $tol);
+    }
+
+    /**
+     * @test   approximate using callback over three 3/8 panels (10 points)
+     * @throws \Exception
+     *
+     * Simpson's 3/8 rule is exact for polynomials up to degree three.
+     * f(x)                            = x³
+     * Antiderivative F(x)             = (1/4)x⁴
+     * Indefinite integral over [0, 9] = F(9) - F(0) = 6561/4 = 1640.25
+     */
+    public function testApproximateUsingCallbackThreePanels()
+    {
+        // Given x³
+        $func = function ($x) {
+            return $x ** 3;
+        };
+        $start    = 0;
+        $end      = 9;
+        $n        = 10;
+        $tol      = 0.00001;
+        $expected = 1640.25;
+
+        // When
+        $x = SimpsonsThreeEighthsRule::approximate($func, $start, $end, $n);
+
+        // Then
+        $this->assertEqualsWithDelta($expected, $x, $tol);
+    }
+
+    /**
      * @test   approximate error when there are not even even number of subintervals, or equivalently, there are not an add number of points
      * @throws \Exception
      */
