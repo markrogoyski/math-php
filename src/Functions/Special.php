@@ -1194,16 +1194,17 @@ class Special
      *
      * @param float $s shape parameter > 0
      * @param float $x argument
+     * @param float $ln_divisor log of a number to divide the result by, such as Γ(s)
      *
      * @return float
      */
-    private static function lowerIncompleteGammaSeries(float $s, float $x): float
+    private static function lowerIncompleteGammaSeries(float $s, float $x, float $ln_divisor = 0.0): float
     {
         $tol = 1e-14;  // Relative tolerance
         $tiny = 1e-100; // Absolute tolerance for very small values
 
         // Compute log(xˢ * e⁻ˣ / s) to avoid overflow
-        $log_term = $s * \log($x) - $x - \log($s);
+        $log_term = $s * \log($x) - $x - \log($s) - $ln_divisor;
 
         // Series: 1 + x/(s+1) + x²/((s+1)(s+2)) + ...
         $sum = 1.0;
@@ -1243,16 +1244,17 @@ class Special
      *
      * @param float $s shape parameter > 0
      * @param float $x argument
+     * @param float $ln_divisor log of a number to divide the result by, such as Γ(s)
      *
      * @return float
      */
-    private static function upperIncompleteGammaCF(float $s, float $x): float
+    private static function upperIncompleteGammaCF(float $s, float $x, float $ln_divisor = 0.0): float
     {
         $tol = 1e-14;  // Relative tolerance
         $tiny = 1e-30; // Prevent division by zero
 
         // Compute log(x^s * e^(-x)) to avoid overflow
-        $log_term = $s * \log($x) - $x;
+        $log_term = $s * \log($x) - $x - $ln_divisor;
 
         // Continued fraction using Lentz's method
         // CF: 1/(x + 1-s/(1 + 1/(x + 2-s/(1 + 2/(x + ...)))))
@@ -1329,10 +1331,17 @@ class Special
      */
     public static function regularizedLowerIncompleteGamma(float $s, float $x): float
     {
-        $γ⟮s、x⟯ = self::lowerIncompleteGamma($s, $x);
-        $Γ⟮s⟯    = self::Γ($s);
+        // Special cases and values where γ(s,x) has a closed form
+        if ($s <= 1 || $x == 0) {
+            return self::lowerIncompleteGamma($s, $x) / self::Γ($s);
+        }
 
-        return $γ⟮s、x⟯ / $Γ⟮s⟯;
+        // Γ(s) overflows for s > 171.6, so divide by it in log space instead of dividing the results
+        $lnΓ⟮s⟯ = self::logGamma($s);
+
+        return ($x < $s + 1)
+            ? self::lowerIncompleteGammaSeries($s, $x, $lnΓ⟮s⟯)
+            : 1 - self::upperIncompleteGammaCF($s, $x, $lnΓ⟮s⟯);
     }
 
     /**

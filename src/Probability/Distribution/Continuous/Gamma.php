@@ -92,13 +92,7 @@ class Gamma extends Continuous
     {
         Support::checkLimits(self::SUPPORT_LIMITS, ['x' => $x]);
 
-        $k = $this->k;
-        $θ = $this->θ;
-
-        $Γ⟮k⟯ = Special::Γ($k);
-        $γ   = Special::γ($k, $x / $θ);
-
-        return $γ / $Γ⟮k⟯;
+        return Special::regularizedLowerIncompleteGamma($this->k, $x / $this->θ);
     }
 
     /**
