@@ -98,15 +98,7 @@ class ChiSquared extends Continuous
     {
         Support::checkLimits(self::SUPPORT_LIMITS, ['x' => $x]);
 
-        $k = $this->k;
-
-        // Numerator
-        $γ⟮k／2、x／2⟯ = Special::γ($k / 2, $x / 2);
-
-        // Denominator
-        $Γ⟮k／2⟯ = Special::Γ($k / 2);
-
-        return $γ⟮k／2、x／2⟯ / $Γ⟮k／2⟯;
+        return Special::regularizedLowerIncompleteGamma($this->k / 2, $x / 2);
     }
 
     /**

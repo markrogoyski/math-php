@@ -204,6 +204,7 @@ class IncompleteGammaTest extends \PHPUnit\Framework\TestCase
 
     /**
      * Test cases generated with scipy.special.gammainc(a, x))
+     * Test cases with s > 171.6 calculated from the series with 80 digits (Python's decimal module)
      * @return array
      */
     public function dataProviderForRegularizedLowerIncompleteGamma(): array
@@ -270,6 +271,13 @@ class IncompleteGammaTest extends \PHPUnit\Framework\TestCase
             [4.5, 2.3, 0.13230832850229468],
             [7, 9.55, 0.8388367127060298],
             [0.5, 4, 0.9953222650189527],
+
+            // Γ(s) is too big for a float when s > 171.6
+            [172, 160, 0.1809871074679525],
+            [200, 150, 5.7096885742082446e-05],
+            [200, 250, 0.9995177872404065],
+            [500, 500, 0.5059471461707603],
+            [500, 550, 0.9853855918737048],
         ];
     }
 
