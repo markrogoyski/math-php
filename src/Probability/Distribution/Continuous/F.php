@@ -112,6 +112,51 @@ class F extends Continuous
     }
 
     /**
+     * P(F > x) = Iᵤ(d₂/2, d₁/2), where u = d₂ / (d₂ + d₁x).
+     */
+    public function above(float $x): float
+    {
+        $d₁ = $this->d₁;
+        $d₂ = $this->d₂;
+
+        if ($x <= 0 || !\is_finite($d₁) || !\is_finite($d₂)) {
+            return parent::above($x);
+        }
+
+        if ($d₁ == 2 && $d₂ > 2) {
+            // u^(d₂/2) loses accuracy when d₂ is large and u rounds to 1.
+            return \exp(-$d₂ / 2 * \log1p($x / ($d₂ / 2)));
+        }
+
+        // Near zero the lower-tail argument retains more significant digits.
+        if ($x < 1) {
+            return parent::above($x);
+        }
+
+        if ($d₂ == 2) {
+            // Evaluate 1 - (1 + 2/(d₁x))^(-d₁/2) without cancellation.
+            return -\expm1(-$d₁ / 2 * \log1p((2 / $x) / $d₁));
+        }
+
+        // Form the upper-tail argument even when d₁x would overflow.
+        $scaled = $d₂ / $x;
+        $u      = $scaled / ($d₁ + $scaled);
+        $a      = $d₂ / 2;
+        $b      = $d₁ / 2;
+
+        // Reflection in the beta function would form 1 - u and lose digits near 1.
+        // Exponents of order 1/√ε can also amplify rounding errors of order ε to √ε.
+        // In either case keep the CDF calculation if its denominator is finite.
+        $reflects     = $u > ($a + 1) / ($a + $b + 2);
+        $largeDegrees = \max($d₁, $d₂) > 1 / \sqrt(\PHP_FLOAT_EPSILON);
+        if (($reflects || $largeDegrees) && \is_finite($d₁ * $x + $d₂)) {
+            return parent::above($x);
+        }
+
+        return Special::regularizedIncompleteBeta($u, $a, $b);
+    }
+
+    /**
      * Mean of the distribution
      *
      *       d₂

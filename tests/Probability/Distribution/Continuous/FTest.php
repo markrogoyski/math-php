@@ -2,7 +2,9 @@
 
 namespace MathPHP\Tests\Probability\Distribution\Continuous;
 
+use MathPHP\Exception\OutOfBoundsException;
 use MathPHP\Probability\Distribution\Continuous\F;
+use MathPHP\Probability\Distribution\Continuous\StudentT;
 
 class FTest extends \PHPUnit\Framework\TestCase
 {
@@ -134,6 +136,58 @@ class FTest extends \PHPUnit\Framework\TestCase
             [7, 20, 14, 0.9997203],
             [45, 2, 3, 0.9942063],
         ];
+    }
+
+    /**
+     * @dataProvider dataProviderForAbove
+     */
+    public function testAbove(float $x, float $d₁, float $d₂, float $expected)
+    {
+        $f = new F($d₁, $d₂);
+
+        $this->assertEqualsWithDelta($expected, $f->above($x), $expected * 1e-12);
+    }
+
+    /**
+     * @return array [x, d₁, d₂, P(F > x)]
+     * Computed with mpmath at 80 digits using the incomplete beta formula in
+     * https://stat.ethz.ch/R-manual/R-devel/library/stats/html/Fdist.html
+     */
+    public function dataProviderForAbove(): array
+    {
+        return [
+            [0, 5, 100, 1],
+            [1e-20, 1, 1, 0.9999999999363380],
+            [1, 5, 100, 0.4218298943719735],
+            [1, 4, 8, 112 / 243],
+            [30, 5, 100, 1.658076255484712e-18],
+            [30, 5, 1000, 1.816579598556347e-28],
+            [0.25, 2, 1e16, 0.7788007830714049],
+            [2, 2, 1e16, 0.1353352832366128],
+            [1e20, 3, 2, 1e-20],
+            [1e308, 3, 1, 7.351051938957227e-155],
+            // For F(4, d₂), u^(d₂/2) (1 + (d₂/2)(1 - u)) underflows here.
+            [1e308, 4, 1e8, 0],
+            [\INF, 1e8, 1, 0],
+            [\INF, 5, 100, 0],
+        ];
+    }
+
+    public function testAboveRejectsNegativeValues()
+    {
+        $this->expectException(OutOfBoundsException::class);
+        (new F(5, 100))->above(-1);
+    }
+
+    public function testSquareOfStudentT()
+    {
+        // T(ν)² follows F(1, ν).
+        $studentT = new StudentT(30);
+        $f        = new F(1, 30);
+        $expected = 2 * $studentT->above(20);
+
+        $this->assertGreaterThan(0, $expected);
+        $this->assertEqualsWithDelta($expected, $f->above(20 ** 2), $expected * 1e-12);
     }
 
     /**

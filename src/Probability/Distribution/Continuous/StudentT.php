@@ -157,6 +157,43 @@ class StudentT extends Continuous
     }
 
     /**
+     * P(T > x) = P(T < -x) by symmetry. Subtracting cdf(x) from 1
+     * loses the upper tail when the CDF rounds to 1.
+     */
+    public function above(float $x): float
+    {
+        if ($this->ν == 2 && $x > 1) {
+            // For ν = 2 the beta shortcut also subtracts from 1.
+            // Rationalize (1 - x / √(x² + 2)) / 2.
+            $r = \hypot($x, \M_SQRT2);
+            return (1 / $r) / ($r + $x);
+        }
+
+        if ($this->ν > 4e5 && \abs($x) > 1 && \is_finite($x)) {
+            // Use the same normal approximation as cdf(), evaluating the
+            // smaller tail directly as Γ(½, z²/2) / (2√π).
+            $c = 0.25 / $this->ν;
+            $z = $x * (1 - $c) / \hypot(1, $x * \sqrt(2 * $c));
+            $z² = $z * $z;
+            $tail = \is_infinite($z²) ? 0.0 : Special::upperIncompleteGamma(0.5, $z² / 2) / (2 * \sqrt(\M_PI));
+
+            return $x < 0 ? 1 - $tail : $tail;
+        }
+
+        // For x² < ν, cdf(-x) itself subtracts a beta CDF from 1.
+        // Use the complement only if the beta function won't reflect it back to 1 - u.
+        if ($x > 1 && $x * $x < $this->ν) {
+            $u = $this->ν / ($this->ν + $x * $x);
+            $a = $this->ν / 2;
+            if ($u <= ($a + 1) / ($a + 0.5 + 2)) {
+                return Special::regularizedIncompleteBeta($u, $a, 0.5) / 2;
+            }
+        }
+
+        return $this->cdf(-$x);
+    }
+
+    /**
      * Inverse 2 tails
      * Find t such that the area greater than t and the area beneath -t is p.
      *

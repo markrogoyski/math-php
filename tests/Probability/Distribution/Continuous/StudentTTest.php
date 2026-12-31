@@ -265,6 +265,56 @@ class StudentTTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * @dataProvider dataProviderForAbove
+     */
+    public function testAbove(float $x, float $ν, float $expected)
+    {
+        $studentT = new StudentT($ν);
+
+        $this->assertEqualsWithDelta($expected, $studentT->above($x), $expected * 1e-12);
+    }
+
+    /**
+     * @return array [x, ν, P(T > x)]
+     * Computed with mpmath at 80 digits using the incomplete beta formula in
+     * https://stat.ethz.ch/R-manual/R-devel/library/stats/html/TDist.html
+     * and erfc(x / sqrt(2)) / 2 for the normal limit.
+     */
+    public function dataProviderForAbove(): array
+    {
+        return [
+            [-\INF, 30, 1],
+            [-1, 30, 0.8373456922869851],
+            [0, 30, 0.5],
+            [1e-10, 30, 0.4999999999604368],
+            [15, 30, 8.766648278742424e-16],
+            [20, 30, 3.374541832885643e-19],
+            [20, 1000, 2.031144249762386e-75],
+            [1e10, 2, 5e-21],
+            [1e200, 1, 3.183098861837907e-201],
+            [10, \INF, 7.619853024160525e-24],
+            [\INF, 30, 0],
+        ];
+    }
+
+    public function testAbovePreservesSymmetryNearTheCenter()
+    {
+        $studentT = new StudentT(300000);
+
+        $this->assertEqualsWithDelta($studentT->cdf(-1.5), $studentT->above(1.5), 1e-13);
+    }
+
+    public function testAboveWithLargeDegreesOfFreedom()
+    {
+        // The large-ν branch uses a normal approximation.
+        $studentT = new StudentT(500000);
+        $expected = 1.072319344036861e-8;
+
+        $this->assertSame(0.5, $studentT->above(0));
+        $this->assertEqualsWithDelta($expected, $studentT->above(5.6), $expected * 1e-8);
+    }
+
+    /**
      * @test         mean
      * @dataProvider dataProviderForMean
      * @param        float $ν
