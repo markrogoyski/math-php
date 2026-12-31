@@ -181,10 +181,13 @@ class StudentT extends Continuous
         }
 
         // For x² < ν, cdf(-x) itself subtracts a beta CDF from 1.
-        // Use the complementary argument except near zero, where it rounds to 1.
+        // Use the complement only if the beta function won't reflect it back to 1 - u.
         if ($x > 1 && $x * $x < $this->ν) {
             $u = $this->ν / ($this->ν + $x * $x);
-            return Special::regularizedIncompleteBeta($u, $this->ν / 2, 0.5) / 2;
+            $a = $this->ν / 2;
+            if ($u <= ($a + 1) / ($a + 0.5 + 2)) {
+                return Special::regularizedIncompleteBeta($u, $a, 0.5) / 2;
+            }
         }
 
         return $this->cdf(-$x);

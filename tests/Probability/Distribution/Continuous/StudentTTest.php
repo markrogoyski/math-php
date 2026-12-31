@@ -297,6 +297,13 @@ class StudentTTest extends \PHPUnit\Framework\TestCase
         ];
     }
 
+    public function testAbovePreservesSymmetryNearTheCenter()
+    {
+        $studentT = new StudentT(300000);
+
+        $this->assertEqualsWithDelta($studentT->cdf(-1.5), $studentT->above(1.5), 1e-13);
+    }
+
     public function testAboveWithLargeDegreesOfFreedom()
     {
         // The large-ν branch uses a normal approximation.
